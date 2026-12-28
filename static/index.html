@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pano-KDS: panoramik röntgen karar destek</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 32'%3E%3Cpath fill='%230E6B78' d='M5 3c3-2 6 0 9 0s6-2 9 0c3 2 3 8 2 12-1 5-2 14-5 14-2 0-2-7-6-7s-4 7-6 7c-3 0-4-9-5-14C2 11 2 5 5 3z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Pano-KDS ana sayfa">
+    <svg class="brand-mark" viewBox="0 0 28 32" aria-hidden="true"><path d="M5 3c3-2 6 0 9 0s6-2 9 0c3 2 3 8 2 12-1 5-2 14-5 14-2 0-2-7-6-7s-4 7-6 7c-3 0-4-9-5-14C2 11 2 5 5 3z"/></svg>
+    <span class="brand-name">Pano-KDS</span>
+  </a>
+  <span class="brand-sub">Panoramik röntgen için klinik karar destek</span>
+  <span class="badge-proto" title="Sonuçlar hekim tarafından doğrulanmalıdır">Araştırma prototipi, tanı koymaz</span>
+</header>
+
+<main class="workspace">
+  <!-- Sol: vaka ve model seçimi -->
+  <aside class="pane pane-left" aria-label="Vaka ve model seçimi">
+    <section class="block" id="shared-banner" hidden>
+      <h2>Paylaşılan vaka</h2>
+      <p class="muted">Bu vakayı bir bağlantı üzerinden açtınız. Sonuçları inceleyip değerlendirmenizi Hekim değerlendirmesi bölümüne kaydedebilirsiniz.</p>
+      <a class="btn btn-quiet" href="/">Yeni analiz başlat</a>
+    </section>
+
+    <div id="input-blocks">
+      <section class="block">
+        <h2>Röntgen</h2>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept=".png,.jpg,.jpeg,.bmp,.tif,.tiff,.dcm,.dicom">
+          <span class="drop-title">Panoramik röntgeni buraya bırakın</span>
+          <span class="drop-hint">ya da seçmek için tıklayın. PNG, JPG, TIF veya DICOM</span>
+        </label>
+        <p class="file-chip" id="file-chip" hidden></p>
+      </section>
+
+      <section class="block">
+        <h2>Örnek vakalar</h2>
+        <p class="muted small">Sentetik görüntülerdir, gerçek hasta verisi içermez.</p>
+        <div class="samples" id="samples" role="list"></div>
+      </section>
+
+      <section class="block">
+        <h2>Analiz</h2>
+        <p class="note" id="model-ozet">Önerilen modeller kullanılır.</p>
+        <button class="btn btn-primary" id="analyze" disabled>Analiz et</button>
+        <p class="error" id="error" role="alert" hidden></p>
+        <details class="advanced" id="gelismis">
+          <summary>Gelişmiş: model seçimi ve ölçek</summary>
+          <p class="note">Modelleri karşılaştırmak içindir; normal kullanımda değiştirmeniz gerekmez.</p>
+          <label class="field">
+            <span>Dişleri bulma ve numaralama</span>
+            <select id="tooth-model"></select>
+          </label>
+          <p class="note" id="tooth-note"></p>
+          <label class="field">
+            <span>Çürük tespiti</span>
+            <select id="lesion-model"></select>
+          </label>
+          <p class="note" id="lesion-note"></p>
+          <p class="note">Dolgu, kron, kanal dolgusu ve implant, klasik seçenek dışında hep aynı tespit modelinden gelir.</p>
+          <label class="field">
+            <span>Piksel / mm (boş bırakılırsa kök uzunluklarından tahmin edilir)</span>
+            <input type="number" id="px-per-mm" min="1" max="100" step="0.01" placeholder="ör. 7.2">
+          </label>
+        </details>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Orta: film görüntüleyici ve odontogram -->
+  <section class="pane pane-center" aria-label="Görüntü ve odontogram">
+    <div class="toolbar">
+      <fieldset class="layers" id="layers">
+        <legend class="sr-only">Katmanlar</legend>
+        <label><input type="checkbox" data-layer="teeth" checked> Diş sınırları</label>
+        <label><input type="checkbox" data-layer="num" checked> Numaralar</label>
+        <label><input type="checkbox" data-layer="bone" checked> Kemik seviyesi</label>
+        <label><input type="checkbox" data-layer="lesion" checked> Çürük ve restorasyon</label>
+      </fieldset>
+      <div class="zoom">
+        <button class="icon-btn" id="zoom-out" aria-label="Uzaklaştır">−</button>
+        <button class="icon-btn" id="zoom-in" aria-label="Yakınlaştır">+</button>
+        <button class="btn btn-quiet btn-small" id="zoom-fit">Sığdır</button>
+      </div>
+    </div>
+
+    <div class="viewer" id="viewer">
+      <div class="stage" id="stage" hidden>
+        <img id="xray" alt="Panoramik röntgen" draggable="false">
+        <svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="viewer-empty" id="viewer-empty">
+        <p class="empty-title">Henüz görüntü yok</p>
+        <p>Soldan bir örnek vaka seçin ya da kendi panoramik röntgeninizi yükleyin, ardından <b>Analiz et</b>’e basın.</p>
+      </div>
+      <div class="busy" id="busy" hidden><span class="spinner" aria-hidden="true"></span>Analiz ediliyor</div>
+      <div class="tip" id="tip" role="tooltip" hidden></div>
+      <div class="legend" id="legend" hidden>
+        <span><i style="--c:var(--s0)"></i>Sağlıklı</span>
+        <span><i style="--c:var(--s1)"></i>Evre I</span>
+        <span><i style="--c:var(--s2)"></i>Evre II</span>
+        <span><i style="--c:var(--s3)"></i>Evre III/IV</span>
+        <span class="sep"></span>
+        <span><i class="fill" style="--c:var(--caries)"></i>Çürük</span>
+        <span><i class="fill" style="--c:var(--filling)"></i>Dolgu</span>
+        <span><i class="fill" style="--c:var(--rct)"></i>Kanal dolgusu</span>
+        <span><i class="fill" style="--c:var(--crown)"></i>Kron</span>
+        <span><i class="fill" style="--c:var(--implant)"></i>İmplant</span>
+      </div>
+    </div>
+
+    <div class="chart" aria-label="Odontogram">
+      <div class="chart-head">
+        <h2>Odontogram</h2>
+        <p class="muted small">Her dişte kök üzerindeki gri bölge ölçülen kemik seviyesidir; açıkta kalan kök evre rengiyle gösterilir.</p>
+      </div>
+      <div class="chart-body">
+        <span class="side side-r">Hastanın sağı</span>
+        <svg id="odontogram" role="img" aria-label="Diş şeması"></svg>
+        <span class="side side-l">Hastanın solu</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sağ: özet, bulgular, hekim değerlendirmesi -->
+  <aside class="pane pane-right" aria-label="Sonuçlar">
+    <section class="block" id="summary-block">
+      <h2>Özet</h2>
+      <div class="stats" id="stats">
+        <div><b id="st-teeth">–</b><span>diş tespit edildi</span></div>
+        <div><b id="st-missing">–</b><span>eksik diş</span></div>
+        <div><b id="st-lesion">–</b><span>dişte çürük veya restorasyon</span></div>
+        <div><b id="st-stage">–</b><span title="Ölçülen dişlerin en az dörtte birinde görülen en ileri evre. Gerçek röntgenlerle doğrulanmamış deneysel ölçüm.">kemik kaybı (deneysel)</span></div>
+      </div>
+      <p id="summary-text" class="summary-text muted">Analizden sonra burada genel değerlendirme görünecek.</p>
+      <p id="image-note" class="note" hidden></p>
+    </section>
+
+    <section class="block block-grow">
+      <h2>Diş bazında bulgular</h2>
+      <div class="table-wrap">
+        <table class="findings" id="findings">
+          <thead><tr><th scope="col">Diş</th><th scope="col">Bulgu</th><th scope="col">Kemik kaybı</th><th scope="col">Evre</th></tr></thead>
+          <tbody><tr class="placeholder"><td colspan="4">Sonuç yok</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block" id="review-block" hidden>
+      <h2>Hekim değerlendirmesi</h2>
+      <p class="muted small">Başka bir hekim bu vakayı paylaşım bağlantısıyla açıp değerlendirmesini buraya yazabilir. Bağlantı, uygulama <b>--lan</b> ile başlatıldığında aynı Wi-Fi ağındaki cihazlarda çalışır.</p>
+      <label class="field"><span>Hekim</span><input id="rv-name" maxlength="120" placeholder="Ad Soyad"></label>
+      <label class="field"><span>Karar</span>
+        <select id="rv-decision">
+          <option value="pending">Beklemede</option>
+          <option value="confirmed">Bulgular onaylandı</option>
+          <option value="revised">Düzeltme gerekli</option>
+          <option value="rejected">Bulgular reddedildi</option>
+        </select>
+      </label>
+      <label class="field"><span>Not</span><textarea id="rv-note" rows="4" maxlength="4000" placeholder="Klinik gözlem, öneri, kontrol tarihi…"></textarea></label>
+      <div class="row">
+        <button class="btn btn-primary" id="rv-save">Değerlendirmeyi kaydet</button>
+        <span class="saved" id="rv-saved" role="status"></span>
+      </div>
+      <div class="row share">
+        <input id="share-url" readonly aria-label="Paylaşım bağlantısı">
+        <button class="btn btn-quiet" id="share-copy">Bağlantıyı kopyala</button>
+      </div>
+      <div class="row actions">
+        <a class="btn btn-quiet" id="pdf" href="#" download>PDF raporu indir</a>
+        <button class="btn btn-quiet" id="json">JSON indir</button>
+        <button class="btn btn-danger-quiet" id="delete">Vakayı sil</button>
+      </div>
+      <p class="meta muted small" id="meta"></p>
+    </section>
+  </aside>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

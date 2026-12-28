@@ -1,0 +1,65 @@
+[
+  {
+    "id": "ornek_01",
+    "title": "Sentetik vaka 1",
+    "severity": "mild",
+    "severity_tr": "Hafif",
+    "source_file": "syn_00255.png",
+    "px_per_mm": 7.0650977152763526,
+    "synthetic": true
+  },
+  {
+    "id": "ornek_02",
+    "title": "Sentetik vaka 2",
+    "severity": "moderate",
+    "severity_tr": "Orta",
+    "source_file": "syn_00256.png",
+    "px_per_mm": 6.739014025198504,
+    "synthetic": true
+  },
+  {
+    "id": "ornek_03",
+    "title": "Sentetik vaka 3",
+    "severity": "mild",
+    "severity_tr": "Hafif",
+    "source_file": "syn_00257.png",
+    "px_per_mm": 7.666276508764423,
+    "synthetic": true
+  },
+  {
+    "id": "ornek_04",
+    "title": "Sentetik vaka 4",
+    "severity": "healthy",
+    "severity_tr": "Saglikli",
+    "source_file": "syn_00258.png",
+    "px_per_mm": 7.020198419443102,
+    "synthetic": true
+  },
+  {
+    "id": "ornek_05",
+    "title": "Sentetik vaka 5",
+    "severity": "moderate",
+    "severity_tr": "Orta",
+    "source_file": "syn_00259.png",
+    "px_per_mm": 7.069102776637847,
+    "synthetic": true
+  },
+  {
+    "id": "ornek_06",
+    "title": "Sentetik vaka 6",
+    "severity": "severe",
+    "severity_tr": "Siddetli",
+    "source_file": "syn_00264.png",
+    "px_per_mm": 6.815802876685518,
+    "synthetic": true
+  },
+  {
+    "id": "ornek_07",
+    "title": "Sentetik vaka 7",
+    "severity": "severe",
+    "severity_tr": "Siddetli",
+    "source_file": "syn_00266.png",
+    "px_per_mm": 7.0981540894329385,
+    "synthetic": true
+  }
+]

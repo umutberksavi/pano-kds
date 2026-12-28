@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Veri setleri ve ara çıktılar: boyut ve lisans nedeniyle depoya girmez
+egitim/ham/
+egitim/veri/
+*.zip
+
+# Eğitilmiş modeller GitHub Releases'ta (ONNX dosyaları GitHub'ın 100 MiB dosya sınırını aşıyor)
+models/*
+!models/README.md
+
+# Hasta vakaları (KVKK): depoya girmez
+cases/*
+!cases/.gitkeep
+cases_test/
